@@ -15,7 +15,8 @@ dependencies:
 
   # Browser / WebAssembly build
   # 4.0.9 in conda-forge depends on Binaryen 117 but requires 123.
-  - emscripten=3.1.58
+  # Build 5 pins LLVM 19. Older builds can resolve to incompatible LLVM versions.
+  - emscripten=3.1.58=*_5
   - nodejs
 
   # Building FFmpeg for Wasm
