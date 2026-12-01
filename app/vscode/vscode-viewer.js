@@ -13,6 +13,9 @@ const viewer = new MediaViewer(document.querySelector('#viewer'), {
   onSettingsChange(settings) {
     vscode.postMessage({ type: 'settingsChanged', settings });
   },
+  onError(message) {
+    vscode.postMessage({ type: 'showError', message });
+  },
 });
 let nextRangeId = 0;
 const ranges = new Map();

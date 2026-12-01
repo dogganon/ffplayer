@@ -7,6 +7,7 @@ export class MediaViewer {
     this.av = null;
     this.settings = normalizeSettings(options.settings);
     this.onSettingsChange = typeof options.onSettingsChange === 'function' ? options.onSettingsChange : null;
+    this.onError = options.onError;
     this.root.innerHTML = `
       <div class="viewer-bar">
         <button class="play" type="button" disabled title="Play or pause">Play</button>
@@ -112,7 +113,14 @@ export class MediaViewer {
     });
     this.els.play.addEventListener('click', () => {
       if (!this.player) return;
-      (this.player.playing || this.player.resumeAfterSeek) ? this.player.pause() : this.player.play();
+      if (this.player.playing || this.player.resumeAfterSeek) {
+        this.player.pause();
+      } else {
+        this.player.play().catch((err) => {
+          reportError('Failed to start playback', err);
+          this.setStatus(String(err?.message ?? err), true);
+        });
+      }
     });
     this.els.stop.addEventListener('click', () => this.player?.stop());
     this.els.stepBack.addEventListener('click', () => this.player?.seekBy(-5));
@@ -256,6 +264,7 @@ export class MediaViewer {
   setStatus(text, error = false) {
     this.els.status.textContent = text;
     this.els.status.classList.toggle('error', error);
+    if (error) this.onError?.(text);
   }
 
   setBusy(busy, text = 'Loading...') {

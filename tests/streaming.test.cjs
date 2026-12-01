@@ -137,7 +137,7 @@ test('rendering releases consumed video frames', async () => {
   assert.deepEqual(track.video.map(frame => frame.time), [2, 3]);
 });
 
-test('VS Code reads sparse files above the old size limit and rejects invalid ranges', async () => {
+test('VS Code reads bounded file ranges and shows viewer errors as notifications', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'ffplayer-test-'));
   const filename = path.join(directory, 'large.bin');
   const offset = 5 * 1024 ** 3;
@@ -147,8 +147,12 @@ test('VS Code reads sparse files above the old size limit and rejects invalid ra
   let provider;
   let listener;
   const replies = [];
+  const notifications = [];
   const vscode = {
-    window: { registerCustomEditorProvider(_, value) { provider = value; return {}; } },
+    window: {
+      registerCustomEditorProvider(_, value) { provider = value; return {}; },
+      showErrorMessage(message) { notifications.push(message); },
+    },
     Uri: { joinPath() { return {}; } },
     workspace: { fs: { stat: () => fs.stat(filename), readFile() { throw new Error('Whole-file read'); } } },
   };
@@ -174,6 +178,9 @@ test('VS Code reads sparse files above the old size limit and rejects invalid ra
     }
     await listener({ type: 'readRange', id: 3, offset: offset + 10, length: 1 });
     assert.equal(replies.at(-1).bytes.byteLength, 0);
+    assert.deepEqual(notifications, []);
+    await listener({ type: 'showError', message: 'Unable to decode media' });
+    assert.deepEqual(notifications, ['ffplayer: Unable to decode media']);
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
 
@@ -342,6 +349,18 @@ test('shared viewer enables timestamp controls and restores precision without br
   viewer.els.timestampPrecision.change();
   assert.equal(saved.timestampPrecision, 2);
   assert.equal(viewer.els.timestamp.value, '0:00.00');
+});
+
+test('only error statuses invoke the viewer error callback', async () => {
+  const { MediaViewer } = await viewerClasses();
+  const viewer = Object.create(MediaViewer.prototype);
+  const errors = [];
+  viewer.els = { status: { classList: { toggle() {} } } };
+  viewer.onError = (message) => errors.push(message);
+  viewer.setStatus('Opening media');
+  viewer.setStatus('Unable to decode media', true);
+  viewer.setStatus('Opening another file');
+  assert.deepEqual(errors, ['Unable to decode media']);
 });
 
 test('seeking decodes preroll before rendering or resuming, preserving fractional targets', async () => {

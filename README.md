@@ -96,7 +96,7 @@ Press `F5`, or run **Run and Debug: Start Debugging**. In the Extension Developm
 Package and install:
 
 ```bash
-npm run package
+npm run vscode:package
 code --install-extension app/vscode/dist-package/ffplayer-0.1.0.vsix
 ```
 
@@ -127,9 +127,11 @@ For GitHub Actions, set the `VSCE_PAT` repository secret and your Marketplace pu
 
 ## VS Code Remote
 
-Open this repository through Remote-SSH, WSL, or Dev Containers, build the wasm assets in that workspace, then press `F5` from the remote VS Code window.
+With Remote-SSH, WSL, or Dev Containers, install ffplayer on the remote workspace host. In the connected VS Code window, select **Install in SSH**, **Install in WSL**, or **Install in Dev Container** in the Extensions view. For a packaged build, run **Extensions: Install from VSIX...** from the Command Palette in that connected window and select the VSIX.
 
-The extension declares `"extensionKind": ["workspace", "ui"]`, so VS Code can run it in either host. It reads file ranges in the workspace extension host using Node filesystem APIs and uses bundled `app/vscode/dist/` assets. No backend server is required. Virtual filesystem providers without filesystem paths are not supported.
+To run from source, open this repository in the remote VS Code window, build the wasm assets there, and press `F5`.
+
+The extension declares `"extensionKind": ["workspace"]` and reads file ranges from the workspace host using Node filesystem APIs. It runs locally when you open a local workspace. The extension bundles its player assets and requires no backend server. Virtual filesystem providers without filesystem paths are not supported. Playback errors appear in VS Code notifications.
 
 Media is read on demand in ranges of at most 256 KiB, including when seeking. Browser files use Blob slices; VS Code files use a range-read bridge to the workspace extension host. There is no 256 MiB file-size limit. Decoding pauses at two seconds of playback lookahead (scaled by playback speed) or 64 MiB of queued decoded data (a single decode batch and decoder internals can exceed this threshold). If decoding cannot keep up with the selected speed, the playback clock waits for decoded media instead of ending early. Natural playback completion retains the final frame. The Wasm build uses Asyncify to suspend FFmpeg while ranges are read.
 

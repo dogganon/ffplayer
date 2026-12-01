@@ -9,8 +9,7 @@
     "vscode": "^1.90.0"
   },
   "extensionKind": [
-    "workspace",
-    "ui"
+    "workspace"
   ],
   "categories": [
     "Other"

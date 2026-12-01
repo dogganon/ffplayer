@@ -32,8 +32,6 @@ class FFplayerMediaViewer {
         vscode.Uri.joinPath(this.context.extensionUri, 'dist'),
       ],
     };
-    webview.html = this.html(webview);
-
     webview.onDidReceiveMessage(async (message) => {
       if (message?.type === 'ready') {
         try {
@@ -56,6 +54,8 @@ class FFplayerMediaViewer {
         }
       } else if (message?.type === 'settingsChanged') {
         await this.context.globalState.update(SETTINGS_KEY, message.settings);
+      } else if (message?.type === 'showError' && typeof message.message === 'string') {
+        void vscode.window.showErrorMessage(`ffplayer: ${message.message}`);
       } else if (message?.type === 'readRange') {
         let file;
         try {
@@ -82,6 +82,7 @@ class FFplayerMediaViewer {
         }
       }
     });
+    webview.html = this.html(webview);
   }
 
   html(webview) {
